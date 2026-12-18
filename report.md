@@ -1,8 +1,6 @@
 # Term Project Report — Team 18 — Job Runner
 
-<!-- DRAFT. Replace every trace below with one from YOUR OWN run on YOUR two
-     machines, fill section 5 with YOUR failure, then export to report.pdf
-     (max 4 pages) and put it in the repository root. -->
+SOC 3010 Operating Systems, Fall 2026 · Malika Xayitmetova (U2410274)
 
 ## 1. Design in one diagram
 
@@ -55,6 +53,10 @@ The next job is the QUEUED job with the highest effective priority
 priorities at 0 it is exactly FIFO, and a job that waits long enough reaches 9
 and cannot starve.
 
+Both traces are from one run with the server and a worker (K=1) on two
+separate Ubuntu 24.04 machines (containers on one network, worker started
+with the server's address).
+
 Trace 1 — priority (worker K=1 busy with `sleep 4`; then prio 0, 0, 9 submitted):
 ```
 server: job T18-2 accepted (timeout=10 prio=0): echo low
@@ -97,21 +99,48 @@ only safe for idempotent commands like `sort big.txt > sorted.txt`.
 
 ## 5. One real failure
 
-<!-- TODO: YOUR OWN failure with YOUR log lines. If you have none, reproduce a
-real one honestly, for example: in src/worker.c remove both setpgid() calls and
-change kill(-pid, SIGKILL) to kill(pid, SIGKILL); run tests/check.sh; row 4
-fails because `pgrep -xf "sleep 100"` still finds the sleep: only the shell was
-killed. Paste the failing row and `ps` output, explain how you found it (ps -o
-pid,ppid,pgid,comm), and what you changed back (own process group, kill(-pgid)). -->
+**What went wrong: the timeout "killed" a job that kept running.** In a
+version of the worker without its own process group (no `setpgid`, and the
+kill sent with `kill(pid, SIGKILL)` to the shell only), row 4 failed on Ubuntu
+24.04. The server reported the job as killed, but the command was still alive:
+```
+$ ./client 127.0.0.1 5000 submit "sleep 100" 2
+T18-1
+$ ./client 127.0.0.1 5000 status T18-1          (4 s later)
+T18-1 KILLED TIMEOUT
+$ pgrep -xf "sleep 100"
+1775
+worker: running T18-1 (pid 1773, timeout 2 s): sleep 100
+worker: T18-1 finished: KILLED TIMEOUT (0 bytes of output)
+```
+**How the cause was found.** The worker log says it killed pid 1773, but pgrep
+found pid 1775. `ps` showed who 1775 is:
+```
+$ ps -o pid,ppid,pgid,stat,args -A
+   1766       1       1 Sl   ./worker 127.0.0.1 5000 1
+   1775       1       1 S    sleep 100
+```
+`sh -c "sleep 100"` is two processes: the shell (1773) forked `sleep` (1775).
+The kill reached only the shell; `sleep` became an orphan (its parent is now
+1, PPID column) and kept running. Its PGID is 1, the same group as the worker,
+so there was no group that held just this job.
+
+**What was changed.** The child calls `setpgid(0, 0)` before `exec`, and the
+parent calls `setpgid(pid, pid)` too (whichever runs first wins, so there is no
+race). The job now has its own process group whose id is the shell's pid, and
+every kill (timeout, cancel, SIGTERM, leftovers) is `kill(-pid, SIGKILL)`, which
+reaches the shell and everything it started. After the change row 4 passes and
+`pgrep -xf "sleep 100"` finds nothing.
 
 ## 6. Who owns what
 
 | Component | Owner |
 |---|---|
-| Protocol and client | TODO |
-| Scheduler and policy | TODO |
-| Worker and limits | TODO |
-| Durability and recovery | TODO |
-| Operations and report | TODO |
+| Protocol and client | Malika Xayitmetova (U2410274) |
+| Scheduler and policy | Malika Xayitmetova (U2410274) |
+| Worker and limits | Malika Xayitmetova (U2410274) |
+| Durability and recovery | Malika Xayitmetova (U2410274) |
+| Operations and report | Malika Xayitmetova (U2410274) |
 
-Team leader: TODO. (Must agree with README.md.)
+Team leader: Malika Xayitmetova (U2410274), the only member of team 18; all
+five components are owned by her, as in README.md.

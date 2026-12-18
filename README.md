@@ -2,15 +2,17 @@
 
 **Team number:** 18
 
-**Team leader:** TODO Name Surname
+**Team member and team leader:** Malika Xayitmetova (U2410274)
+
+The team has one member, so all five components are owned by the same person.
 
 | Component | Owner |
 |---|---|
-| Protocol and client (`src/client.c`, `src/common.h`, messages in `src/server.c: serve_client`) | TODO |
-| Scheduler and policy (`src/server.c`: `policy_next`, `pick_worker`, `dispatcher`) | TODO |
-| Worker and limits (`src/worker.c`) | TODO |
-| Durability and recovery (`src/server.c`: `apply`, `record`, `replay_journal`, cancel, worker goodbye) | TODO |
-| Operations and report (`Makefile`, repository, `report.pdf`, `tests/check.sh`) | TODO |
+| Protocol and client (`src/client.c`, `src/common.h`, messages in `src/server.c: serve_client`) | Malika Xayitmetova (U2410274) |
+| Scheduler and policy (`src/server.c`: `policy_next`, `pick_worker`, `dispatcher`) | Malika Xayitmetova (U2410274) |
+| Worker and limits (`src/worker.c`) | Malika Xayitmetova (U2410274) |
+| Durability and recovery (`src/server.c`: `apply`, `record`, `replay_journal`, cancel, worker goodbye) | Malika Xayitmetova (U2410274) |
+| Operations and report (`Makefile`, repository, `report.pdf`, `tests/check.sh`) | Malika Xayitmetova (U2410274) |
 
 ## Build
 
